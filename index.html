@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>곡선중학교 영화관 · 상영 영화 안내</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard (Korean UI Typography) & Cinzel (Editorial Labels) -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-obsidian: #07090e;
+      --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-display: 'Cinzel', Georgia, serif;
+    }
+
+    /* 기본: 태블릿·모바일에서는 자연스럽게 스크롤 허용, 큰 화면에서만 한 화면 고정 */
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background-color: var(--bg-obsidian);
+      font-family: var(--font-sans);
+      color: #f8fafc;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @media (min-width: 1024px) and (min-height: 680px) {
+      html, body {
+        height: 100dvh;
+        overflow: hidden;
+      }
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+      letter-spacing: 0.16em;
+    }
+
+    /* 은은한 앰비언트 글로우 배경 */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .ambient-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(115px);
+      opacity: 0.16;
+      animation: orbFloat 20s ease-in-out infinite alternate;
+    }
+    .orb-cyan {
+      width: 44vw;
+      height: 44vw;
+      left: -10vw;
+      top: -12vh;
+      background: radial-gradient(circle, #22d3ee 0%, #0ea5e9 55%, transparent 75%);
+    }
+    .orb-violet {
+      width: 44vw;
+      height: 44vw;
+      left: 28vw;
+      bottom: -20vh;
+      background: radial-gradient(circle, #a78bfa 0%, #6366f1 55%, transparent 75%);
+      animation-delay: -7s;
+    }
+    .orb-amber {
+      width: 42vw;
+      height: 42vw;
+      right: -10vw;
+      top: -8vh;
+      background: radial-gradient(circle, #fbbf24 0%, #f59e0b 55%, transparent 75%);
+      animation-delay: -13s;
+    }
+    @keyframes orbFloat {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(2vw, 2.5vh, 0) scale(1.07); }
+    }
+
+    /* 글래스모피즘 영화 카드 */
+    .movie-card {
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.018) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease, box-shadow 0.32s ease;
+    }
+    .movie-card:hover {
+      transform: translateY(-4px);
+    }
+    .movie-card[data-accent="cyan"]:hover {
+      border-color: rgba(34, 211, 238, 0.5);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 38px rgba(34, 211, 238, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    .movie-card[data-accent="violet"]:hover {
+      border-color: rgba(167, 139, 250, 0.5);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 38px rgba(167, 139, 250, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    .movie-card[data-accent="amber"]:hover {
+      border-color: rgba(251, 191, 36, 0.5);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 38px rgba(251, 191, 36, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .movie-card:hover .poster-img {
+      transform: scale(1.04);
+    }
+    .poster-img {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 상세 모달 등장 애니메이션 */
+    .modal-panel {
+      background: linear-gradient(160deg, rgba(16, 20, 32, 0.94) 0%, rgba(9, 11, 18, 0.97) 100%);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      animation: modalIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* 3줄 말줄임 */
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* 태블릿용 2줄 말줄임 */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="selection:bg-cyan-300 selection:text-slate-950">
+
+  <!-- 배경 앰비언트 글로우 -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-cyan"></div>
+    <div class="ambient-orb orb-violet"></div>
+    <div class="ambient-orb orb-amber"></div>
+  </div>
+
+  <!-- 메인 컨테이너 (태블릿·모바일은 스크롤 허용, 큰 화면은 100dvh 고정) -->
+  <div class="relative z-10 w-full min-h-[100dvh] lg:h-[100dvh] flex flex-col px-4 sm:px-6 lg:px-10 pt-3 sm:pt-4 gap-3 sm:gap-4" style="padding-bottom: max(1rem, env(safe-area-inset-bottom));">
+
+    <!-- 컴팩트 한 줄 헤더 -->
+    <header class="shrink-0 flex items-center justify-between gap-4 border-b border-white/10 pb-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] border border-white/12 text-amber-300">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="3" />
+            <path d="M7 4v16M17 4v16M2 12h20" opacity="0.45" />
+          </svg>
+        </div>
+        <h1 class="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-white truncate">
+          곡선중학교 영화관 <span class="text-white/30 font-light mx-1.5">·</span> <span class="text-slate-200 font-semibold">상영 영화 안내</span>
+        </h1>
+      </div>
+
+      <div class="shrink-0 hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs text-slate-300">
+        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+        <span>카드를 클릭하면 큰 화면으로 자세히 볼 수 있습니다</span>
+      </div>
+    </header>
+
+    <!-- 중앙 영화 카드 그리드 (모바일 1열, 태블릿/PC 3열) -->
+    <main id="movies-grid" class="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 lg:gap-7 pb-2 lg:pb-1 sm:items-stretch">
+      <!-- JavaScript로 카드 렌더링 -->
+    </main>
+  </div>
+
+  <!-- 영화 상세 모달 (수업 시 한 편씩 크게 띄워 설명용) -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4 sm:p-8" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-panel" class="modal-panel relative w-full max-w-4xl max-h-[88vh] rounded-3xl overflow-hidden flex flex-col sm:flex-row">
+
+      <!-- 닫기 버튼 -->
+      <button type="button" id="modal-close-btn" aria-label="상세 창 닫기" class="absolute top-4 right-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 hover:bg-black/80 border border-white/15 text-slate-200 hover:text-white transition cursor-pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+
+      <!-- 왼쪽: 큰 포스터 영역 -->
+      <div id="modal-poster-container" class="sm:w-[44%] min-h-[260px] sm:min-h-[460px] relative bg-slate-900 overflow-hidden shrink-0">
+        <!-- JS 삽입 -->
+      </div>
+
+      <!-- 오른쪽: 영화 상세 설명 영역 -->
+      <div class="flex-1 p-6 sm:p-9 flex flex-col justify-between gap-6 overflow-y-auto">
+        <div class="flex flex-col gap-4">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span id="modal-runtime" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-semibold border"></span>
+            <span id="modal-eng-title" class="font-display text-xs text-slate-400 uppercase tracking-widest"></span>
+          </div>
+
+          <h2 id="modal-title" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight break-keep"></h2>
+
+          <div id="modal-keywords" class="flex flex-wrap gap-2 pt-1"></div>
+
+          <div class="mt-2 pt-4 border-t border-white/10">
+            <p id="modal-description" class="text-base sm:text-lg text-slate-200 leading-relaxed break-keep font-medium"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 이전 투표 앱의 localStorage 데이터 안전하게 삭제
+    // =========================================================
+    (function cleanupOldData() {
+      const legacyKeys = [
+        'gokseon_blind_vote_v1',
+        'gokseon_blind_vote_v2_clean',
+        'gokseon_movie_vote',
+        'gokseon_movie_votes',
+        'gokseon_blind_vote',
+        'blind_movie_vote',
+        'movie_vote_state',
+        'movie_posters_custom',
+        'silhouette_level'
+      ];
+      try {
+        legacyKeys.forEach((key) => {
+          localStorage.removeItem(key);
+        });
+      } catch (err) {
+        console.warn('localStorage cleanup skipped:', err);
+      }
+    })();
+
+    // =========================================================
+    // 2. 상영 영화 3편 데이터
+    // =========================================================
+    const MOVIES = [
+      {
+        id: 'moana',
+        title: '모아나',
+        engTitle: 'Moana',
+        runtime: '115분',
+        keywords: ['#푸른바다', '#신나는노래', '#운명의모험'],
+        description: '저주에 걸린 섬을 구하기 위해 바다의 선택을 받은 소녀 모아나가 전설의 반신 마우이와 함께 끝없는 대양으로 떠나는 신나는 뮤지컬 모험 이야기.',
+        posterUrl: 'https://image.tmdb.org/t/p/w780/4JeejGugONWpJkbnvL12hVoYEDa.jpg',
+        accentKey: 'cyan',
+        accentHex: '#22d3ee',
+        accentSoftBg: 'rgba(34, 211, 238, 0.14)',
+        accentBorder: 'rgba(34, 211, 238, 0.4)',
+        accentTextClass: 'text-cyan-300',
+        fallbackGradient: 'linear-gradient(155deg, #083344 0%, #0e7490 48%, #0284c7 100%)',
+        fallbackEmoji: '🌊'
+      },
+      {
+        id: 'raya',
+        title: '라야와 마지막 드래곤',
+        engTitle: 'Raya and the Last Dragon',
+        runtime: '114분',
+        keywords: ['#전설의용', '#화려한액션', '#배신과믿음'],
+        description: '어둠의 세력에 의해 분열된 왕국을 되살리기 위해 전사 라야가 마지막 드래곤 시수를 찾아 나서며 믿음과 용기를 배워가는 박진감 넘치는 판타지 액션.',
+        posterUrl: 'https://image.tmdb.org/t/p/w780/lPsD10PP4rgUGiGR4CCXA6iY0QQ.jpg',
+        accentKey: 'violet',
+        accentHex: '#a78bfa',
+        accentSoftBg: 'rgba(167, 139, 250, 0.14)',
+        accentBorder: 'rgba(167, 139, 250, 0.4)',
+        accentTextClass: 'text-violet-300',
+        fallbackGradient: 'linear-gradient(155deg, #2e1065 0%, #5b21b6 50%, #4f46e5 100%)',
+        fallbackEmoji: '🐉'
+      },
+      {
+        id: 'zootopia2',
+        title: '주토피아 2',
+        engTitle: 'Zootopia 2',
+        runtime: '108분',
+        keywords: ['#동물도시', '#환상의콤비', '#유쾌한수사'],
+        description: '동물들의 화려한 도시 주토피아로 돌아온 열혈 경찰 주디와 능청스러운 파트너 닉이 도시를 뒤흔드는 새로운 미스터리 사건을 파헤치는 유쾌한 추리 어드벤처.',
+        posterUrl: 'https://image.tmdb.org/t/p/w780/oJ7g2CifqpStmoYQyaLQgEU32qO.jpg',
+        accentKey: 'amber',
+        accentHex: '#fbbf24',
+        accentSoftBg: 'rgba(251, 191, 36, 0.14)',
+        accentBorder: 'rgba(251, 191, 36, 0.4)',
+        accentTextClass: 'text-amber-300',
+        fallbackGradient: 'linear-gradient(155deg, #451a03 0%, #b45309 50%, #d97706 100%)',
+        fallbackEmoji: '🦊'
+      }
+    ];
+
+    // 이미지 로드 실패 시 깔끔한 그라데이션 폴백 생성
+    function buildPosterMarkup(movie, isModal = false) {
+      const safeTitle = movie.title.replace(/"/g, '&quot;');
+      const fallbackHtml = `
+        <div class="poster-fallback hidden w-full h-full flex flex-col items-center justify-center text-center p-6" style="background: ${movie.fallbackGradient};">
+          <div class="text-5xl sm:text-6xl mb-3 drop-shadow-lg">${movie.fallbackEmoji}</div>
+          <p class="text-xl sm:text-2xl font-extrabold text-white tracking-tight break-keep drop-shadow">${movie.title}</p>
+          <p class="font-display text-[11px] text-white/75 uppercase tracking-widest mt-1.5">${movie.engTitle}</p>
+        </div>
+      `;
+
+      return `
+        <img
+          src="${movie.posterUrl}"
+          alt="${safeTitle} 공식 포스터"
+          referrerpolicy="no-referrer"
+          class="poster-img w-full h-full object-cover object-top"
+          onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+        />
+        ${fallbackHtml}
+        ${isModal ? '' : `<div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0b0e17] via-[#0b0e17]/50 to-transparent pointer-events-none"></div>`}
+      `;
+    }
+
+    // =========================================================
+    // 3. 영화 3등분 카드 그리드 렌더링
+    // =========================================================
+    function renderMoviesGrid() {
+      const grid = document.getElementById('movies-grid');
+      if (!grid) return;
+
+      grid.innerHTML = MOVIES.map((movie) => {
+        const keywordsHtml = movie.keywords.map((kw) => `
+          <span
+            class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold border whitespace-nowrap"
+            style="background: ${movie.accentSoftBg}; border-color: ${movie.accentBorder}; color: ${movie.accentHex};"
+          >
+            ${kw}
+          </span>
+        `).join('');
+
+        return `
+          <article
+            class="movie-card group relative rounded-2xl overflow-hidden flex flex-col min-h-0 h-full cursor-pointer"
+            data-accent="${movie.accentKey}"
+            role="button"
+            tabindex="0"
+            aria-label="${movie.title} 상세 정보 보기"
+            onclick="openDetailModal('${movie.id}')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDetailModal('${movie.id}');}"
+          >
+            <!-- 포스터 영역 (태블릿/PC는 남은 화면 높이를 꽉 채워 하단 빈 공간 제거) -->
+            <div class="relative w-full aspect-[3/4] max-h-[50dvh] sm:max-h-none sm:aspect-auto sm:flex-1 min-h-[260px] sm:min-h-[300px] overflow-hidden bg-slate-900">
+              ${buildPosterMarkup(movie, false)}
+              <span
+                class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-md border"
+                style="background: rgba(7, 9, 14, 0.72); border-color: ${movie.accentBorder}; color: ${movie.accentHex};"
+              >
+                ${movie.runtime}
+              </span>
+            </div>
+
+            <!-- 텍스트 정보 영역 -->
+            <div class="shrink-0 p-3 sm:p-3.5 lg:p-5 flex flex-col gap-1.5 sm:gap-2 bg-[#0b0e17]/80">
+              <div>
+                <p class="font-display text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-widest truncate">
+                  ${movie.engTitle}
+                </p>
+                <h2 class="text-base sm:text-xl lg:text-2xl font-extrabold text-white tracking-tight truncate mt-0.5">
+                  ${movie.title}
+                </h2>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                ${keywordsHtml}
+              </div>
+
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed line-clamp-2 lg:line-clamp-3 break-keep">
+                ${movie.description}
+              </p>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 4. 상세 모달 열기 / 닫기
+    // =========================================================
+    function openDetailModal(movieId) {
+      const movie = MOVIES.find((m) => m.id === movieId);
+      if (!movie) return;
+
+      const modal = document.getElementById('detail-modal');
+      const posterContainer = document.getElementById('modal-poster-container');
+      const runtimeEl = document.getElementById('modal-runtime');
+      const engTitleEl = document.getElementById('modal-eng-title');
+      const titleEl = document.getElementById('modal-title');
+      const keywordsEl = document.getElementById('modal-keywords');
+      const descEl = document.getElementById('modal-description');
+
+      posterContainer.innerHTML = buildPosterMarkup(movie, true);
+      runtimeEl.textContent = `러닝타임 ${movie.runtime}`;
+      runtimeEl.style.background = movie.accentSoftBg;
+      runtimeEl.style.borderColor = movie.accentBorder;
+      runtimeEl.style.color = movie.accentHex;
+
+      engTitleEl.textContent = movie.engTitle;
+      titleEl.textContent = movie.title;
+      descEl.textContent = movie.description;
+
+      keywordsEl.innerHTML = movie.keywords.map((kw) => `
+        <span
+          class="px-3.5 py-1.5 rounded-xl text-sm sm:text-base font-bold border"
+          style="background: ${movie.accentSoftBg}; border-color: ${movie.accentBorder}; color: ${movie.accentHex};"
+        >
+          ${kw}
+        </span>
+      `).join('');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detail-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================
+    // 5. 초기화 및 이벤트 바인딩
+    // =========================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      renderMoviesGrid();
+
+      const modal = document.getElementById('detail-modal');
+      const closeBtn = document.getElementById('modal-close-btn');
+
+      if (closeBtn) closeBtn.addEventListener('click', closeDetailModal);
+      if (modal) {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeDetailModal();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeDetailModal();
+      });
+    });
+  </script>
+</body>
+</html>
